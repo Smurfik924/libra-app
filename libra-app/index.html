@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1f242d" />
+  <title>Либра — читалка книг</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --surface: #fffdf9;
+      --surface-2: #ece7dc;
+      --text: #1c1f24;
+      --muted: #616875;
+      --accent: #2b59c3;
+      --border: rgba(28, 31, 36, 0.12);
+      --reader-font: Georgia, "Times New Roman", serif;
+      --reader-size: 18px;
+      --reader-lh: 1.7;
+    }
+
+    body[data-theme="sepia"] {
+      --bg: #efe5cf;
+      --surface: #f8f1e1;
+      --surface-2: #e3d5b7;
+      --text: #2c2217;
+      --muted: #6e5c47;
+      --accent: #8b4513;
+      --border: rgba(44, 34, 23, 0.14);
+    }
+
+    body[data-theme="dark"] {
+      --bg: #14171c;
+      --surface: #1d222b;
+      --surface-2: #282f3c;
+      --text: #eef1f6;
+      --muted: #9aa3b2;
+      --accent: #6c9eff;
+      --border: rgba(238, 241, 246, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .profile-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .profile-title {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: var(--muted);
+    }
+
+    .profile-name {
+      margin: 0 0 12px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .book-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .book-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .book-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .book-author {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .reader-view {
+      display: none;
+      padding-bottom: 90px;
+    }
+
+    .reader-view.active {
+      display: block;
+    }
+
+    .library-view.hidden {
+      display: none;
+    }
+
+    .reader-text {
+      font-family: var(--reader-font);
+      font-size: var(--reader-size);
+      line-height: var(--reader-lh);
+      max-width: 68ch;
+      margin: 18px auto;
+      padding: 0 4px;
+    }
+
+    .reader-text p {
+      margin: 0 0 1em;
+      text-indent: 1.4em;
+    }
+
+    .reader-text h2 {
+      margin: 1.6em 0 0.7em;
+      font-size: 1.2
+
+
+5em;
+    }
+
+    .drawer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      padding: 16px;
+      transform: translateY(105%);
+      transition: transform 0.22s ease;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.16);
+    }
+
+    .drawer.open {
+      transform: translateY(0);
+    }
+
+    .drawer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 82dvh;
+      overflow-y: auto;
+      padding: 18px;
+    }
+
+    .summary-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .summary-box {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 14px;
+      line-height: 1.6;
+      white-space: pre-line;
+      font-size: 14px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <header class="topbar">
+    <div class="brand" id="topBrand">
+      <span>📖 Либра</span>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="btn" id="summaryTopBtn" style="display:none;">✨ Пересказ</button>
+      <button class="btn" id="settingsTopBtn" style="display:none;">Aa</button>
+      <button class="btn btn-primary" id="addBookBtn">+ Загрузить</button>
+      <button class="btn" id="backToLibBtn" style="display:none;">Профиль</button>
+    </div>
+  </header>
+
+  <input type="file" id="fileInput" accept=".docx,.txt,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+
+  <main class="container library-view" id="libraryView">
+    <section class="profile-card">
+      <p class="profile-title">Профиль читателя</p>
+      <h1 class="profile-name">Мои книги в «Либре»</h1>
+      <div style="font-size:14px; color:var(--muted);">
+        Книги сохраняются локально в браузере (IndexedDB). Загрузи свой .docx или .txt либо открой добавленные книги.
+      </div>
+    </section>
+
+    <section class="book-list" id="bookList"></section>
+  </main>
+
+  <article class="container reader-view" id="readerView">
+    <h2 id="readerBookTitle" style="margin:0 0 4px;"></h2>
+    <div id="readerBookAuthor" style="color:var(--muted); font-size:14px; margin-bottom:14px;"></div>
+    <div class="progress-bar" style="margin-bottom:18px;">
+      <div class="progress-fill" id="readerProgressFill"></div>
+    </div>
+    <div class="reader-text" id="readerContent"></div>
+  </article>
+
+  <div class="drawer" id="settingsDrawer">
+    <div class="drawer-row">
+      <strong>Тема</strong>
+      <div style="display:flex; gap:6px;">
+        <button class="btn" data-set-theme="light">Светлая</button>
+        <button class="btn" data-set-theme="sepia">Сепия</button>
+        <button class="btn" data-set-theme="dark">Тёмная</button>
+      </div>
+    </div>
+    <div class="drawer-row">
+      <strong>Шрифт</strong>
+      <div style="display:flex; gap:6px;">
+        <button class="btn" data-set-font="Georgia, serif">Serif</button>
+        <button class="btn" data-set-font="-apple-system, sans-serif">Sans</button>
+      </div>
+    </div>
+    <div class="drawer-row">
+      <strong>Размер текста: <span id="fontSizeLabel">18px</span></strong>
+      <div style="display:flex; gap:6px;">
+        <button class="btn" id="fontDecBtn">A-</button>
+        <button class="btn" id="fontIncBtn"
+
+
+>A+</button>
+      </div>
+    </div>
+    <div class="drawer-row" style="margin-bottom:0;">
+      <button class="btn btn-primary" id="drawerSummaryBtn" style="flex:1;">✨ Пересказ</button>
+      <button class="btn" id="closeDrawerBtn">Закрыть</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="summaryModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0;">✨ Пересказ</h3>
+        <button class="btn" id="closeSummaryBtn">✕</button>
+      </div>
+      <div class="summary-tabs">
+        <button class="btn btn-primary" data-summary-mode="chapter">Текущая глава</button>
+        <button class="btn" data-summary-mode="read">Прочитанное</button>
+        <button class="btn" data-summary-mode="book">Вся книга</button>
+      </div>
+      <div class="summary-box" id="summaryOutput"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button class="btn" id="copySummaryBtn">Скопировать</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_NAME = 'libra_db_v1';
+    const STORE_NAME = 'books';
+
+    const DEFAULT_BOOKS = [
+      {
+        id: 'kirpichi-sugralinov',
+        title: 'Кирпичи',
+        author: 'Данияр Сугралинов',
+        progress: 0,
+        chapters: [
+          {
+            title: 'Глава 1. Точка отсчёта',
+            paragraphs: [
+              'Жизнь редко меняется за один вечер, но почти всегда начинается с честного вопроса к себе: что именно я откладываю и почему?',
+              'Когда копится усталость от пустых обещаний самому себе, первый шаг кажется слишком маленьким — но именно из таких шагов складывается движение вперёд.'
+            ]
+          },
+          {
+            title: 'Глава 2. Малые кирпичи',
+            paragraphs: [
+              'Большая цель пугает, если смотреть на неё целиком. Разбитая на небольшие повторяемые действия, она превращается в понятный маршрут.',
+              'Дисциплина важнее настроения: сделал свой маленький кирпич сегодня — укрепил фундамент на завтра.'
+            ]
+          }
+        ]
+      },
+      {
+        id: 'karnegi-150-uprazhneniy-narbut',
+        title: 'Карнеги: 150 упражнений, которые сделают вас мастером общения',
+        author: 'Алекс Нарбут',
+        progress: 0,
+        chapters: [
+          {
+            title: 'Раздел 1. Внимание к собеседнику',
+            paragraphs: [
+              'Умение слушать без перебивания и готового ответа в голове сразу меняет динамику разговора.',
+              'Искренний интерес к человеку и точность в деталях располагают сильнее, чем заученные приёмы.'
+            ]
+          },
+          {
+            title: 'Раздел 2. Практика диалога',
+            paragraphs: [
+              'Навык общения закрепляется не чтением, а короткими ежедневными упражнениями в реальных ситуациях.',
+              'Спокойный тон, ясные формулировки и уважение к границам другого помогают договариваться без лишнего давления.'
+            ]
+          }
+        ]
+      }
+    ];
+
+    let db;
+    let books = [];
+    let activeBookId = null;
+    let summaryMode = 'chapter';
+    let fontSize = 18;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadBooksFromDB() {
+      db = await openDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const getAllReq = store.getAll();
+        getAllReq.onsuccess = () => {
+          let list = getAl
+
+
+lReq.result || [];
+          if (list.length === 0) {
+            DEFAULT_BOOKS.forEach((b) => store.put(b));
+            list = [...DEFAULT_BOOKS];
+          }
+          resolve(list);
+        };
+      });
+    }
+
+    function saveBookToDB(book) {
+      if (!db) return;
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(book);
+    }
+
+    function renderLibrary() {
+      const listEl = document.getElementById('bookList');
+      listEl.innerHTML = '';
+      books.forEach((book) => {
+        const card = document.createElement('div');
+        card.class
